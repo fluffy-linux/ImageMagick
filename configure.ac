@@ -233,10 +233,10 @@ builddir="`pwd`"
 #
 # Compute variables useful for running uninstalled software.
 #
-MAGICK_CODER_MODULE_PATH="${builddir}/coders"
+MAGICK_CODER_MODULE_PATH="${builddir}/coders/.libs"
 MAGICK_CONFIGURE_SRC_PATH="${srcdirfull}/config"
 MAGICK_CONFIGURE_BUILD_PATH="${builddir}/config"
-MAGICK_FILTER_MODULE_PATH="${builddir}/filters"
+MAGICK_FILTER_MODULE_PATH="${builddir}/filters/.libs"
 DIRSEP=':'
 case "${build_os}" in
     mingw* )

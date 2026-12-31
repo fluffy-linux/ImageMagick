@@ -69,6 +69,7 @@
 #if defined(MAGICKCORE_MODULES_SUPPORT)
 #if defined(MAGICKCORE_LTDL_DELEGATE)
 #include "ltdl.h"
+#include <glob.h>
 typedef lt_dlhandle ModuleHandle;
 #else
 typedef void *ModuleHandle;
@@ -78,8 +79,8 @@ typedef void *ModuleHandle;
   Define declarations.
 */
 #if defined(MAGICKCORE_LTDL_DELEGATE)
-#  define FilterGlobExpression "*.la"
-#  define ModuleGlobExpression "*.la"
+#  define FilterGlobExpression "*.so"
+#  define ModuleGlobExpression "*.so"
 #else
 #  if defined(_DEBUG)
 #    define FilterGlobExpression "FILTER_DB_*.dll"
@@ -337,6 +338,66 @@ MagickExport const ModuleInfo **GetModuleInfoList(const char *pattern,
 }
 
 /*
+  GetModuleSearchPath() returns the directories that are searched for modules of
+  a type, separated by DirectoryListSeparator: the environment's, or those given
+  when ImageMagick was built.  Where glob() knows search lists (GLOB_PATHS), a
+  directory can have `*' for a component; every directory it matches is searched.
+*/
+static char *GetModuleSearchPath(const MagickModuleType module_type)
+{
+  char
+    *module_path;
+
+  module_path=(char *) NULL;
+  switch (module_type)
+  {
+    case MagickImageCoderModule:
+    default:
+    {
+      module_path=GetEnvironmentValue("MAGICK_CODER_MODULE_PATH");
+#if defined(MAGICKCORE_CODER_PATH)
+      if (module_path == (char *) NULL)
+        module_path=AcquireString(MAGICKCORE_CODER_PATH);
+#endif
+      break;
+    }
+    case MagickImageFilterModule:
+    {
+      module_path=GetEnvironmentValue("MAGICK_CODER_FILTER_PATH");
+#if defined(MAGICKCORE_FILTER_PATH)
+      if (module_path == (char *) NULL)
+        module_path=AcquireString(MAGICKCORE_FILTER_PATH);
+#endif
+      break;
+    }
+  }
+#if defined(GLOB_PATHS)
+  if (module_path != (char *) NULL)
+    {
+      glob_t
+        directories;
+
+      if (glob(module_path,GLOB_PATHS | GLOB_ONLYDIR | GLOB_NOMAGIC,NULL,
+            &directories) == 0)
+        {
+          size_t
+            i;
+
+          *module_path='\0';
+          for (i=0; i < (size_t) directories.gl_pathc; i++)
+          {
+            if (i != 0)
+              (void) ConcatenateString(&module_path,":");
+            (void) ConcatenateString(&module_path,directories.gl_pathv[i]);
+          }
+          globfree(&directories);
+        }
+    }
+#endif
+  return(module_path);
+}
+
+/*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
 %                                                                             %
@@ -394,9 +455,11 @@ MagickExport char **GetModuleList(const char *pattern,
 
   char
     **modules,
-    filename[MagickPathExtent],
-    module_path[MagickPathExtent],
+    *module_path,
     path[MagickPathExtent];
+
+  const char
+    *p;
 
   DIR
     *directory;
@@ -417,83 +480,81 @@ MagickExport char **GetModuleList(const char *pattern,
   /*
     Locate all modules in the image coder or filter path.
   */
-  switch (type)
-  {
-    case MagickImageCoderModule:
-    default:
-    {
-      TagToCoderModuleName("magick",filename);
-      status=GetMagickModulePath(filename,MagickImageCoderModule,module_path,
-        exception);
-      break;
-    }
-    case MagickImageFilterModule:
-    {
-      TagToFilterModuleName("analyze",filename);
-      status=GetMagickModulePath(filename,MagickImageFilterModule,module_path,
-        exception);
-      break;
-    }
-  }
-  if (status == MagickFalse)
+  module_path=GetModuleSearchPath(type);
+  if (module_path == (char *) NULL)
     return((char **) NULL);
-  GetPathComponent(module_path,HeadPath,path);
   max_entries=MaxModules;
   modules=(char **) AcquireQuantumMemory((size_t) max_entries+1UL,
     sizeof(*modules));
   if (modules == (char **) NULL)
-    return((char **) NULL);
-  *modules=(char *) NULL;
-  directory=opendir(path);
-  if (directory == (DIR *) NULL)
     {
-      modules=(char **) RelinquishMagickMemory(modules);
+      module_path=DestroyString(module_path);
       return((char **) NULL);
     }
+  *modules=(char *) NULL;
   buffer=(struct dirent *) AcquireMagickMemory(sizeof(*buffer)+FILENAME_MAX+1);
   if (buffer == (struct dirent *) NULL)
     ThrowFatalException(ResourceLimitFatalError,"MemoryAllocationFailed");
   i=0;
-  while ((MagickReadDirectory(directory,buffer,&entry) == 0) &&
-         (entry != (struct dirent *) NULL))
+  for (p=module_path; p != (const char *) NULL; )
   {
-    if (type == MagickImageFilterModule)
-      status=GlobExpression(entry->d_name,FilterGlobExpression,MagickFalse);
-    else
-      status=GlobExpression(entry->d_name,ModuleGlobExpression,MagickFalse);
-    if (status == MagickFalse)
+    char
+      *q;
+
+    (void) CopyMagickString(path,p,MagickPathExtent);
+    q=strchr(path,DirectoryListSeparator);
+    if (q != (char *) NULL)
+      *q='\0';
+    p=strchr(p,DirectoryListSeparator);
+    if (p != (const char *) NULL)
+      p++;
+    directory=opendir(path);
+    if (directory == (DIR *) NULL)
       continue;
-    if (GlobExpression(entry->d_name,pattern,MagickFalse) == MagickFalse)
-      continue;
-    if (i >= (ssize_t) max_entries)
-      {
-        modules=(char **) NULL;
-        if (~max_entries > max_entries)
-          modules=(char **) ResizeQuantumMemory(modules,(size_t)
-            (max_entries << 1),sizeof(*modules));
-        max_entries<<=1;
-        if (modules == (char **) NULL)
-          break;
-      }
-    /*
-      Add new module name to list.
-    */
-    modules[i]=AcquireString((char *) NULL);
-    GetPathComponent(entry->d_name,BasePath,modules[i]);
-    if (LocaleNCompare("IM_MOD_",modules[i],7) == 0)
-      {
-        (void) CopyMagickString(modules[i],modules[i]+10,MagickPathExtent);
-        modules[i][strlen(modules[i])-1]='\0';
-      }
-    else if (LocaleNCompare("FILTER_",modules[i],7) == 0)
-      {
-        (void) CopyMagickString(modules[i],modules[i]+10,MagickPathExtent);
-        modules[i][strlen(modules[i])-1]='\0';
-      }
-    i++;
+    while ((MagickReadDirectory(directory,buffer,&entry) == 0) &&
+           (entry != (struct dirent *) NULL))
+    {
+      if (type == MagickImageFilterModule)
+        status=GlobExpression(entry->d_name,FilterGlobExpression,MagickFalse);
+      else
+        status=GlobExpression(entry->d_name,ModuleGlobExpression,MagickFalse);
+      if (status == MagickFalse)
+        continue;
+      if (GlobExpression(entry->d_name,pattern,MagickFalse) == MagickFalse)
+        continue;
+      if (i >= (ssize_t) max_entries)
+        {
+          modules=(char **) NULL;
+          if (~max_entries > max_entries)
+            modules=(char **) ResizeQuantumMemory(modules,(size_t)
+              (max_entries << 1),sizeof(*modules));
+          max_entries<<=1;
+          if (modules == (char **) NULL)
+            break;
+        }
+      /*
+        Add new module name to list.
+      */
+      modules[i]=AcquireString((char *) NULL);
+      GetPathComponent(entry->d_name,BasePath,modules[i]);
+      if (LocaleNCompare("IM_MOD_",modules[i],7) == 0)
+        {
+          (void) CopyMagickString(modules[i],modules[i]+10,MagickPathExtent);
+          modules[i][strlen(modules[i])-1]='\0';
+        }
+      else if (LocaleNCompare("FILTER_",modules[i],7) == 0)
+        {
+          (void) CopyMagickString(modules[i],modules[i]+10,MagickPathExtent);
+          modules[i][strlen(modules[i])-1]='\0';
+        }
+      i++;
+    }
+    (void) closedir(directory);
+    if (modules == (char **) NULL)
+      break;
   }
+  module_path=DestroyString(module_path);
   buffer=(struct dirent *) RelinquishMagickMemory(buffer);
-  (void) closedir(directory);
   if (modules == (char **) NULL)
     {
       (void) ThrowMagickException(exception,GetMagickModule(),ConfigureError,
@@ -559,25 +620,16 @@ static MagickBooleanType GetMagickModulePath(const char *filename,
     {
       (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
         "Searching for coder module file \"%s\" ...",filename);
-      module_path=GetEnvironmentValue("MAGICK_CODER_MODULE_PATH");
-#if defined(MAGICKCORE_CODER_PATH)
-      if (module_path == (char *) NULL)
-        module_path=AcquireString(MAGICKCORE_CODER_PATH);
-#endif
       break;
     }
     case MagickImageFilterModule:
     {
       (void) LogMagickEvent(ModuleEvent,GetMagickModule(),
         "Searching for filter module file \"%s\" ...",filename);
-      module_path=GetEnvironmentValue("MAGICK_CODER_FILTER_PATH");
-#if defined(MAGICKCORE_FILTER_PATH)
-      if (module_path == (char *) NULL)
-        module_path=AcquireString(MAGICKCORE_FILTER_PATH);
-#endif
       break;
     }
   }
+  module_path=GetModuleSearchPath(module_type);
   if (module_path != (char *) NULL)
     {
       char
@@ -1486,7 +1538,7 @@ static void TagToCoderModuleName(const char *tag,char *name)
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",tag);
 #if defined(MAGICKCORE_LTDL_DELEGATE)
-  (void) FormatLocaleString(name,MagickPathExtent,"%s.la",tag);
+  (void) FormatLocaleString(name,MagickPathExtent,"%s.so",tag);
   (void) LocaleLower(name);
 #else
 #if defined(MAGICKCORE_WINDOWS_SUPPORT)
@@ -1544,7 +1596,7 @@ static void TagToFilterModuleName(const char *tag,char *name)
 #elif !defined(MAGICKCORE_LTDL_DELEGATE)
   (void) FormatLocaleString(name,MagickPathExtent,"%s.dll",tag);
 #else
-  (void) FormatLocaleString(name,MagickPathExtent,"%s.la",tag);
+  (void) FormatLocaleString(name,MagickPathExtent,"%s.so",tag);
 #endif
 }
 
