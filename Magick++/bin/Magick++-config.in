@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 #
 # Configure options script for re-calling Magick+ compilation options
 # required to use the Magick++ library.
