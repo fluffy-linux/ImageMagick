@@ -188,14 +188,14 @@ AddMagickCoder(WBMP)
 #endif
 AddMagickCoder(WPG)
 AddMagickCoder(XBM)
-#if defined(MAGICKCORE_X11_DELEGATE)
+#if defined(MAGICKCORE_X11_DELEGATE) || defined(MAGICKCORE_X11_LATE)
   AddMagickCoder(X)
 #endif
 AddMagickCoder(XC)
 AddMagickCoder(XCF)
 AddMagickCoder(XPM)
 AddMagickCoder(XPS)
-#if defined(MAGICKCORE_X11_DELEGATE)
+#if defined(MAGICKCORE_X11_DELEGATE) || defined(MAGICKCORE_X11_LATE)
   AddMagickCoder(XWD)
 #endif
 AddMagickCoder(YAML)

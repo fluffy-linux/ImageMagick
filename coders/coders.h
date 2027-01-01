@@ -190,14 +190,14 @@
 #endif
 #include "coders/wpg.h"
 #include "coders/xbm.h"
-#if defined(MAGICKCORE_X11_DELEGATE)
+#if defined(MAGICKCORE_X11_DELEGATE) || defined(MAGICKCORE_X11_LATE)
   #include "coders/x.h"
 #endif
 #include "coders/xc.h"
 #include "coders/xcf.h"
 #include "coders/xpm.h"
 #include "coders/xps.h"
-#if defined(MAGICKCORE_X11_DELEGATE)
+#if defined(MAGICKCORE_X11_DELEGATE) || defined(MAGICKCORE_X11_LATE)
   #include "coders/xwd.h"
 #endif
 #include "coders/yaml.h"

@@ -51,6 +51,7 @@
 #include "MagickCore/cache-view.h"
 #include "MagickCore/channel.h"
 #include "MagickCore/client.h"
+#include "MagickCore/coder-private.h"
 #include "MagickCore/color.h"
 #include "MagickCore/color-private.h"
 #include "MagickCore/colormap.h"
@@ -2937,13 +2938,24 @@ MagickExport MagickBooleanType SetImageInfo(ImageInfo *image_info,
       const DelegateInfo
         *delegate_info;
 
+      MagickBooleanType
+        missing;
+
       /*
         User specified image format.
       */
       LocaleUpper(magic);
       magick_info=GetMagickInfo(magic,sans_exception);
       delegate_info=(const DelegateInfo *) NULL;
+      /*
+        A format whose module isn't installed is still that format: reading or
+        writing it then says what is missing.
+      */
+      missing=MagickFalse;
       if (magick_info == (const MagickInfo *) NULL)
+        missing=IsCoderName(magic,sans_exception);
+      if ((magick_info == (const MagickInfo *) NULL) &&
+          (missing == MagickFalse))
         {
           delegate_info=GetDelegateInfo(magic,"*",sans_exception);
           if (delegate_info == (const DelegateInfo *) NULL)
@@ -2959,7 +2971,8 @@ MagickExport MagickBooleanType SetImageInfo(ImageInfo *image_info,
             }
         }
       if (((magick_info != (const MagickInfo *) NULL) ||
-           (delegate_info != (const DelegateInfo *) NULL)) &&
+           (delegate_info != (const DelegateInfo *) NULL) ||
+           (missing != MagickFalse)) &&
           (IsMagickConflict(magic) == MagickFalse))
         {
           image_info->affirm=MagickTrue;
