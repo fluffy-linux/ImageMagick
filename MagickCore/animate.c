@@ -54,6 +54,7 @@
 #include "MagickCore/exception-private.h"
 #include "MagickCore/geometry.h"
 #include "MagickCore/image-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/layer.h"
 #include "MagickCore/list.h"
 #include "MagickCore/locale-private.h"
@@ -3013,6 +3014,12 @@ static MagickBooleanType XSaveImage(Display *display,
 }
 #else
 
+#if defined(MAGICKCORE_X11_LATE)
+#define X11Functions(Late)  Late(AnimateImages)
+LateLibrary(x11,MagickLateLibrary("X11"),X11Functions)
+LateNote(x11,MagickLateLibrary("X11"),"Pictures shown in windows, and taken")
+#endif
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -3052,6 +3059,10 @@ MagickExport MagickBooleanType AnimateImages(const ImageInfo *image_info,
   assert(image->signature == MagickCoreSignature);
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+#if defined(MAGICKCORE_X11_LATE)
+  if (OpenLateLibrary(x11) != MagickFalse)
+    return(x11.AnimateImages(image_info,image,exception));
+#endif
   (void) ThrowMagickException(exception,GetMagickModule(),MissingDelegateError,
     "DelegateLibrarySupportNotBuiltIn","'%s' (X11)",image->filename);
   return(MagickFalse);

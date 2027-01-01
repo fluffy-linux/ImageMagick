@@ -65,6 +65,7 @@
 #include "MagickCore/geometry.h"
 #include "MagickCore/image.h"
 #include "MagickCore/image-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/list.h"
 #include "MagickCore/locale-private.h"
 #include "MagickCore/log.h"
@@ -16189,6 +16190,11 @@ MagickExport Image *XDisplayImage(Display *display,XResourceInfo *resource_info,
 }
 #else
 
+#if defined(MAGICKCORE_X11_LATE)
+#define X11Functions(Late)  Late(DisplayImages) Late(RemoteDisplayCommand)
+LateLibrary(x11,MagickLateLibrary("X11"),X11Functions)
+#endif
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -16228,6 +16234,10 @@ MagickExport MagickBooleanType DisplayImages(const ImageInfo *image_info,
   (void) image_info;
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);
+#if defined(MAGICKCORE_X11_LATE)
+  if (OpenLateLibrary(x11) != MagickFalse)
+    return(x11.DisplayImages(image_info,image,exception));
+#endif
   (void) ThrowMagickException(exception,GetMagickModule(),MissingDelegateError,
     "DelegateLibrarySupportNotBuiltIn","'%s' (X11)",image->filename);
   return(MagickFalse);
@@ -16272,6 +16282,10 @@ MagickExport MagickBooleanType RemoteDisplayCommand(const ImageInfo *image_info,
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",filename);
   (void) window;
+#if defined(MAGICKCORE_X11_LATE)
+  if (OpenLateLibrary(x11) != MagickFalse)
+    return(x11.RemoteDisplayCommand(image_info,window,filename,exception));
+#endif
   (void) ThrowMagickException(exception,GetMagickModule(),MissingDelegateError,
     "DelegateLibrarySupportNotBuiltIn","'%s' (X11)",image_info->filename);
   return(MagickFalse);

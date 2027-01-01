@@ -43,6 +43,17 @@
 # endif
 #endif
 
+/*
+  The code that calls X11 is in a library of its own, libMagickX11, which is
+  opened when it is called, so needn't be installed.  It is built from these
+  same files; to all others ImageMagick has no X11.
+*/
+#if defined(MAGICKCORE_X11_DELEGATE) && defined(MAGICKCORE_BUILD_MODULES) && \
+    !defined(MAGICKCORE_X11_LIBRARY)
+#  undef MAGICKCORE_X11_DELEGATE
+#  define MAGICKCORE_X11_LATE
+#endif
+
 #if defined(_OPENMP) && ((_OPENMP >= 200203) || defined(__OPENCC__))
 #  include <omp.h>
 #  define MAGICKCORE_OPENMP_SUPPORT  1

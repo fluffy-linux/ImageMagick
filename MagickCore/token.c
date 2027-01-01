@@ -576,7 +576,7 @@ MagickExport MagickBooleanType GlobExpression(
 %    o path: the path.
 %
 */
-MagickPrivate MagickBooleanType IsGlob(const char *path)
+MagickExport MagickBooleanType IsGlob(const char *path)
 {
   MagickBooleanType
     status = MagickFalse;

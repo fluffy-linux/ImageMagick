@@ -290,8 +290,10 @@ extern MagickPrivate Quantum
 extern MagickPrivate size_t
   GetPixelCacheChannels(const Cache);
 
+extern MagickExport VirtualPixelMethod
+  GetPixelCacheVirtualMethod(const Image *);
+
 extern MagickPrivate VirtualPixelMethod
-  GetPixelCacheVirtualMethod(const Image *),
   SetPixelCacheVirtualMethod(Image *,const VirtualPixelMethod,ExceptionInfo *);
 
 extern MagickPrivate void

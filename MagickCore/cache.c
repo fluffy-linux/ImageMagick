@@ -2498,7 +2498,7 @@ MagickPrivate void GetPixelCacheTileSize(const Image *image,size_t *width,
 %    o image: the image.
 %
 */
-MagickPrivate VirtualPixelMethod GetPixelCacheVirtualMethod(const Image *image)
+MagickExport VirtualPixelMethod GetPixelCacheVirtualMethod(const Image *image)
 {
   CacheInfo
     *magick_restrict cache_info;

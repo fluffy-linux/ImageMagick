@@ -2043,7 +2043,7 @@ MagickExport Image *SpliceImage(const Image *image,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-MagickPrivate MagickBooleanType TransformImage(Image **image,
+MagickExport MagickBooleanType TransformImage(Image **image,
   const char *crop_geometry,const char *image_geometry,ExceptionInfo *exception)
 {
   Image

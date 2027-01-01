@@ -1494,7 +1494,7 @@ coders_wpg_la_LIBADD       = $(MAGICKCORE_LIBS)
 
 # X coder module
 coders_x_la_SOURCES        = coders/x.c
-coders_x_la_CPPFLAGS       = $(MAGICK_CODER_CPPFLAGS)
+coders_x_la_CPPFLAGS       = $(MAGICK_CODER_CPPFLAGS) -DMAGICKCORE_X11_LIBRARY
 coders_x_la_LDFLAGS        = $(MODULECOMMONFLAGS)
 coders_x_la_LIBADD         = $(MAGICKCORE_LIBS) $(X11_LIBS)
 
@@ -1530,7 +1530,7 @@ coders_xps_la_LIBADD       = $(MAGICKCORE_LIBS) $(MUPDF_LIBS) $(FREETYPE_LIBS) $
 
 # XWD coder module
 coders_xwd_la_SOURCES      = coders/xwd.c
-coders_xwd_la_CPPFLAGS     = $(MAGICK_CODER_CPPFLAGS)
+coders_xwd_la_CPPFLAGS     = $(MAGICK_CODER_CPPFLAGS) -DMAGICKCORE_X11_LIBRARY
 coders_xwd_la_LDFLAGS      = $(MODULECOMMONFLAGS)
 coders_xwd_la_LIBADD       = $(MAGICKCORE_LIBS) $(X11_LIBS)
 

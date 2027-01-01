@@ -58,6 +58,7 @@
 #include "MagickCore/identify.h"
 #include "MagickCore/image.h"
 #include "MagickCore/image-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/list.h"
 #include "MagickCore/locale_.h"
 #include "MagickCore/log.h"
@@ -9009,7 +9010,7 @@ MagickExport MagickBooleanType XRemoteCommand(Display *display,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-MagickPrivate MagickBooleanType XRenderImage(Image *image,
+MagickExport MagickBooleanType XRenderImage(Image *image,
   const DrawInfo *draw_info,const PointInfo *offset,TypeMetric *metrics,
   ExceptionInfo *exception)
 {
@@ -9955,6 +9956,11 @@ MagickPrivate Window XWindowByProperty(Display *display,const Window window,
 }
 #else
 
+#if defined(MAGICKCORE_X11_LATE)
+#define X11Functions(Late)  Late(XImportImage) Late(XRenderImage)
+LateLibrary(x11,MagickLateLibrary("X11"),X11Functions)
+#endif
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
@@ -9993,8 +9999,13 @@ MagickExport Image *XImportImage(const ImageInfo *image_info,
   if (IsEventLogging() != MagickFalse)
     (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",
       image_info->filename);
+#if defined(MAGICKCORE_X11_LATE)
+  if (OpenLateLibrary(x11) != MagickFalse)
+    return(x11.XImportImage(image_info,ximage_info,exception));
+#endif
   (void) ximage_info;
-  (void) exception;
+  (void) ThrowMagickException(exception,GetMagickModule(),MissingDelegateError,
+    "DelegateLibrarySupportNotBuiltIn","'%s' (X11)",image_info->filename);
   return((Image *) NULL);
 }
 
@@ -10030,10 +10041,15 @@ MagickExport Image *XImportImage(const ImageInfo *image_info,
 %    o exception: return any errors or warnings in this structure.
 %
 */
-MagickPrivate MagickBooleanType XRenderImage(Image *image,
+MagickExport MagickBooleanType XRenderImage(Image *image,
   const DrawInfo *draw_info,const PointInfo *offset,TypeMetric *metrics,
   ExceptionInfo *exception)
 {
+#if defined(MAGICKCORE_X11_LATE)
+  if (OpenLateLibrary(x11) != MagickFalse)
+    return(x11.XRenderImage(image,draw_info,offset,metrics,
+      exception));
+#endif
   (void) draw_info;
   (void) offset;
   (void) metrics;

@@ -33,17 +33,21 @@ extern "C" {
 #endif
 
 extern MagickPrivate char
-  **GetPathComponents(const char *,size_t *),
+  **GetPathComponents(const char *,size_t *);
+
+extern MagickExport char
   **ListFiles(const char *,const char *,size_t *);
 
 extern MagickPrivate MagickBooleanType
-  GetExecutionPath(char *,const size_t),
+  GetExecutionPath(char *,const size_t);
+
+extern MagickExport MagickBooleanType
   ShredFile(const char *);
 
 extern MagickPrivate ssize_t
   GetMagickPageSize(void);
 
-extern MagickPrivate void
+extern MagickExport void
   ChopPathComponents(char *,const size_t),
   ExpandFilename(char *);
 

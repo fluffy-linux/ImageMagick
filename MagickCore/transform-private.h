@@ -22,7 +22,7 @@
 extern "C" {
 #endif
 
-extern MagickPrivate MagickBooleanType
+extern MagickExport MagickBooleanType
   TransformImage(Image **,const char *,const char *,ExceptionInfo *);
 
 #if defined(__cplusplus) || defined(c_plusplus)

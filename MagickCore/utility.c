@@ -584,7 +584,7 @@ MagickExport char *Base64Encode(const unsigned char *blob,
 %    o components:  The number of components to chop.
 %
 */
-MagickPrivate void ChopPathComponents(char *path,const size_t components)
+MagickExport void ChopPathComponents(char *path,const size_t components)
 {
   ssize_t
     i;
@@ -616,7 +616,7 @@ MagickPrivate void ChopPathComponents(char *path,const size_t components)
 %      path.
 %
 */
-MagickPrivate void ExpandFilename(char *path)
+MagickExport void ExpandFilename(char *path)
 {
   char
     expand_path[MagickPathExtent];
@@ -1614,7 +1614,7 @@ static int FileCompare(const void *x,const void *y)
 }
 #endif
 
-MagickPrivate char **ListFiles(const char *directory,const char *pattern,
+MagickExport char **ListFiles(const char *directory,const char *pattern,
   size_t *number_entries)
 {
   char
@@ -1849,7 +1849,7 @@ MagickExport size_t MultilineCensus(const char *label)
 %    o path:  Specifies a path to a file.
 %
 */
-MagickPrivate MagickBooleanType ShredFile(const char *path)
+MagickExport MagickBooleanType ShredFile(const char *path)
 {
   int
     file,

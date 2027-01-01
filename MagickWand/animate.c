@@ -43,6 +43,7 @@
 #include "MagickWand/studio.h"
 #include "MagickWand/MagickWand.h"
 #include "MagickWand/mogrify-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/animate-private.h"
 #include "MagickCore/string-private.h"
 
@@ -1444,10 +1445,19 @@ WandExport MagickBooleanType AnimateImageCommand(ImageInfo *image_info,
   DestroyAnimate();
   return(status != 0 ? MagickTrue : MagickFalse);
 #else
+#if defined(MAGICKCORE_X11_LATE)
+#define X11Functions(Late)  Late(AnimateImageCommand)
+LateLibrary(x11,MagickLateLibrary("X11"),X11Functions)
+#endif
+
 WandExport MagickBooleanType AnimateImageCommand(ImageInfo *image_info,
-  int wand_unused(argc),char **wand_unused(argv),char **wand_unused(metadata),
+  int argc,char **argv,char **metadata,
   ExceptionInfo *exception)
 {
+#if defined(MAGICKCORE_X11_LATE)
+  if (OpenLateLibrary(x11) != MagickFalse)
+    return(x11.AnimateImageCommand(image_info,argc,argv,metadata,exception));
+#endif
   wand_unreferenced(argc);
   wand_unreferenced(argv);
   wand_unreferenced(metadata);

@@ -597,7 +597,7 @@ static inline double XPixelIntensity(const XColor *pixel)
 
 #endif
 
-extern MagickPrivate MagickBooleanType
+extern MagickExport MagickBooleanType
   XRenderImage(Image *,const DrawInfo *,const PointInfo *,TypeMetric *,
     ExceptionInfo *);
 

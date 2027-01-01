@@ -28,7 +28,7 @@ extern "C" {
 
 #define MaxMultibyteCodes  6
 
-extern MagickPrivate MagickBooleanType
+extern MagickExport MagickBooleanType
   IsGlob(const char *) magick_attribute((__pure__));
 
 typedef struct
