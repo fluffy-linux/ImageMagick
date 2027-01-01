@@ -55,6 +55,7 @@
 #include "MagickCore/exception-private.h"
 #include "MagickCore/geometry.h"
 #include "MagickCore/image-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/list.h"
 #include "MagickCore/locale_.h"
 #include "MagickCore/log.h"
@@ -77,6 +78,18 @@
 #endif
 #if defined(MAGICKCORE_BZLIB_DELEGATE)
 #include "bzlib.h"
+#define BzlibFunctions(Late) \
+  Late(BZ2_bzclose) Late(BZ2_bzerror) Late(BZ2_bzflush) Late(BZ2_bzopen) \
+  Late(BZ2_bzread) Late(BZ2_bzwrite)
+#define BzlibLibrary  "libbz2.so.1.0"
+LateLibrary(bzlib,BzlibLibrary,BzlibFunctions)
+LateNote(bzlib,BzlibLibrary,"Files compressed with bzip2")
+#define BZ2_bzclose  bzlib.BZ2_bzclose
+#define BZ2_bzerror  bzlib.BZ2_bzerror
+#define BZ2_bzflush  bzlib.BZ2_bzflush
+#define BZ2_bzopen  bzlib.BZ2_bzopen
+#define BZ2_bzread  bzlib.BZ2_bzread
+#define BZ2_bzwrite  bzlib.BZ2_bzwrite
 #endif
 
 /*
@@ -3497,7 +3510,13 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
               }
 #endif
 #if defined(MAGICKCORE_BZLIB_DELEGATE)
-            if (strncmp((char *) magick,"BZh",3) == 0)
+            if (strncmp((char *) magick,"BZh",3) != 0)
+              ;
+            else if (OpenLateLibrary(bzlib) == MagickFalse)
+              (void) ThrowMagickException(exception,GetMagickModule(),
+                MissingDelegateError,"DelegateLibrarySupportNotBuiltIn",
+                "`%s' (BZLIB)",filename);
+            else
               {
                 BZFILE
                   *bzfile = BZ2_bzopen(filename,"r");
@@ -3573,6 +3592,13 @@ MagickExport MagickBooleanType OpenBlob(const ImageInfo *image_info,
 #if defined(MAGICKCORE_BZLIB_DELEGATE)
         if (LocaleCompare(extension,"bz2") == 0)
           {
+            if (OpenLateLibrary(bzlib) == MagickFalse)
+              {
+                (void) ThrowMagickException(exception,GetMagickModule(),
+                  MissingDelegateError,"DelegateLibrarySupportNotBuiltIn",
+                  "`%s' (BZLIB)",filename);
+                return(MagickFalse);
+              }
             blob_info->file_info.bzfile=BZ2_bzopen(filename,"w");
             if (blob_info->file_info.bzfile != (BZFILE *) NULL)
               blob_info->type=BZipStream;

@@ -62,6 +62,7 @@
 #include "MagickCore/image.h"
 #include "MagickCore/layer.h"
 #include "MagickCore/locale-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/list.h"
 #include "MagickCore/magick.h"
 #include "MagickCore/memory_.h"
@@ -95,6 +96,14 @@
 #else
 #include "lcms.h"
 #endif
+#define LcmsFunctions(Late) \
+  Late(cmsCloseProfile) Late(cmsGetProfileInfoASCII) \
+  Late(cmsOpenProfileFromMem)
+#define LcmsLibrary  "liblcms2.so.2"
+LateLibrary(lcms,LcmsLibrary,LcmsFunctions)
+#define cmsCloseProfile  lcms.cmsCloseProfile
+#define cmsGetProfileInfoASCII  lcms.cmsGetProfileInfoASCII
+#define cmsOpenProfileFromMem  lcms.cmsOpenProfileFromMem
 #endif
 
 /*
@@ -1742,6 +1751,8 @@ static void GetICCProperty(const Image *image,ExceptionInfo *exception)
     return;
   if (GetStringInfoLength(profile) < 128)
     return;  /* minimum ICC profile length */
+  if (OpenLateLibrary(lcms) == MagickFalse)
+    return;
   icc_profile=cmsOpenProfileFromMem(GetStringInfoDatum(profile),
     (cmsUInt32Number) GetStringInfoLength(profile));
   if (icc_profile != (cmsHPROFILE *) NULL)
@@ -3367,6 +3378,13 @@ MagickExport const char *GetMagickProperty(ImageInfo *image_info,
           profile=GetImageProfile(image,property+8);
           if (profile == (StringInfo *) NULL)
             break;
+          if (OpenLateLibrary(lcms) == MagickFalse)
+            {
+              (void) ThrowMagickException(exception,GetMagickModule(),
+                MissingDelegateWarning,"DelegateLibrarySupportNotBuiltIn",
+                "'%s' (LCMS)",image->filename);
+              break;
+            }
           icc_profile=cmsOpenProfileFromMem(GetStringInfoDatum(profile),
             (cmsUInt32Number) GetStringInfoLength(profile));
           if (icc_profile != (cmsHPROFILE *) NULL)

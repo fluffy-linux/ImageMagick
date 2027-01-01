@@ -49,6 +49,7 @@
 #include "MagickCore/exception.h"
 #include "MagickCore/exception-private.h"
 #include "MagickCore/image.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/linked-list.h"
 #include "MagickCore/memory_.h"
 #include "MagickCore/monitor.h"
@@ -75,10 +76,38 @@
 #else
 #include "lcms2.h"
 #endif
+#define LcmsFunctions(Late) \
+  Late(cmsCloseProfile) Late(cmsCreateContext) Late(cmsCreateTransformTHR) \
+  Late(cmsDeleteContext) Late(cmsDeleteTransform) Late(cmsDoTransform) \
+  Late(cmsGetColorSpace) Late(cmsGetContextUserData) \
+  Late(cmsGetDeviceClass) Late(cmsGetPCS) Late(cmsOpenProfileFromMemTHR) \
+  Late(cmsSetLogErrorHandlerTHR)
+#define LcmsLibrary  "liblcms2.so.2"
+LateLibrary(lcms,LcmsLibrary,LcmsFunctions)
+LateNote(lcms,LcmsLibrary,"Colour profiles")
+#define cmsCloseProfile  lcms.cmsCloseProfile
+#define cmsCreateContext  lcms.cmsCreateContext
+#define cmsCreateTransformTHR  lcms.cmsCreateTransformTHR
+#define cmsDeleteContext  lcms.cmsDeleteContext
+#define cmsDeleteTransform  lcms.cmsDeleteTransform
+#define cmsDoTransform  lcms.cmsDoTransform
+#define cmsGetColorSpace  lcms.cmsGetColorSpace
+#define cmsGetContextUserData  lcms.cmsGetContextUserData
+#define cmsGetDeviceClass  lcms.cmsGetDeviceClass
+#define cmsGetPCS  lcms.cmsGetPCS
+#define cmsOpenProfileFromMemTHR  lcms.cmsOpenProfileFromMemTHR
+#define cmsSetLogErrorHandlerTHR  lcms.cmsSetLogErrorHandlerTHR
 #endif
 #if defined(MAGICKCORE_XML_DELEGATE)
 #  include <libxml/parser.h>
 #  include <libxml/tree.h>
+#define XmlFunctions(Late) \
+  Late(xmlFreeDoc) Late(xmlReadMemory)
+#define XmlLibrary  "libxml2.so.16"
+LateLibrary(xml,XmlLibrary,XmlFunctions)
+LateNote(xml,XmlLibrary,"XML read")
+#define xmlFreeDoc  xml.xmlFreeDoc
+#define xmlReadMemory  xml.xmlReadMemory
 #endif
 
 /*
@@ -1030,6 +1059,11 @@ MagickExport MagickBooleanType ProfileImage(Image *image,const char *name,
         MissingDelegateWarning,"DelegateLibrarySupportNotBuiltIn",
         "'%s' (LCMS)",image->filename);
 #else
+      if (OpenLateLibrary(lcms) == MagickFalse)
+        (void) ThrowMagickException(exception,GetMagickModule(),
+          MissingDelegateWarning,"DelegateLibrarySupportNotBuiltIn",
+          "'%s' (LCMS)",image->filename);
+      else
       {
         cmsContext
           cms_context;
@@ -1940,6 +1974,13 @@ static MagickBooleanType ValidateXMPProfile(Image *image,
   const char *artifact=GetImageArtifact(image,"xmp:validate");
   if (IsStringTrue(artifact) == MagickFalse)
     return(MagickTrue);
+  if (OpenLateLibrary(xml) == MagickFalse)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),
+        MissingDelegateWarning,"DelegateLibrarySupportNotBuiltIn","`%s' (XML)",
+        image->filename);
+      return(MagickFalse);
+    }
   document=xmlReadMemory((const char *) GetStringInfoDatum(profile),(int)
     GetStringInfoLength(profile),"xmp.xml",NULL,XML_PARSE_NOERROR |
     XML_PARSE_NOWARNING);

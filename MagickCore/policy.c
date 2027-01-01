@@ -46,6 +46,7 @@
 #include "MagickCore/exception-private.h"
 #include "MagickCore/linked-list-private.h"
 #include "MagickCore/magick-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/memory_.h"
 #include "MagickCore/memory-private.h"
 #include "MagickCore/monitor.h"
@@ -68,6 +69,12 @@
 #if defined(MAGICKCORE_XML_DELEGATE)
 #  include <libxml/parser.h>
 #  include <libxml/tree.h>
+#define XmlFunctions(Late) \
+  Late(xmlFreeDoc) Late(xmlReadMemory)
+#define XmlLibrary  "libxml2.so.16"
+LateLibrary(xml,XmlLibrary,XmlFunctions)
+#define xmlFreeDoc  xml.xmlFreeDoc
+#define xmlReadMemory  xml.xmlReadMemory
 #endif
 
 /*
@@ -1129,6 +1136,8 @@ static MagickBooleanType ValidateSecurityPolicy(const char *policy,
   /*
     Parse security policy.
   */
+  if (OpenLateLibrary(xml) == MagickFalse)
+    return(MagickTrue);
   document=xmlReadMemory(policy,(int) strlen(policy),url,NULL,
     XML_PARSE_NOERROR | XML_PARSE_NOWARNING);
   if (document == (xmlDocPtr) NULL)

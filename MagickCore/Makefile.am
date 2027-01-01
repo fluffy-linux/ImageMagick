@@ -170,6 +170,8 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/image-private.h \
   MagickCore/image-view.c \
   MagickCore/image-view.h \
+  MagickCore/late.c \
+  MagickCore/late-private.h \
   MagickCore/layer.c \
   MagickCore/layer.h \
   MagickCore/linked-list.c \
@@ -454,6 +456,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/gem-private.h \
   MagickCore/geometry-private.h \
   MagickCore/image-private.h \
+  MagickCore/late-private.h \
   MagickCore/linked-list-private.h \
   MagickCore/locale-private.h \
   MagickCore/log-private.h \

@@ -19,7 +19,8 @@
 
 topincludedir = @includedir@/MagickCore
 
-AM_CPPFLAGS = -I$(top_builddir) -I$(top_srcdir)
+AM_CPPFLAGS = -I$(top_builddir) -I$(top_srcdir) \
+  '-DMAGICKCORE_LATE_SUFFIX="-@MAGICK_MAJOR_VERSION@.@MAGICK_ABI_SUFFIX@.so"'
 
 ACLOCAL_AMFLAGS = -I m4
 

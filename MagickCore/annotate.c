@@ -64,6 +64,7 @@
 #include "MagickCore/gem.h"
 #include "MagickCore/geometry.h"
 #include "MagickCore/image-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/log.h"
 #include "MagickCore/quantum.h"
 #include "MagickCore/quantum-private.h"
@@ -113,6 +114,40 @@
 #else
 #  include <freetype/ftmodapi.h>
 #endif
+#define FreetypeFunctions(Late) \
+  Late(FT_Add_Default_Modules) Late(FT_Attach_File) Late(FT_Done_Face) \
+  Late(FT_Done_Glyph) Late(FT_Done_Library) Late(FT_Error_String) \
+  Late(FT_Get_Char_Index) Late(FT_Get_First_Char) Late(FT_Get_Glyph) \
+  Late(FT_Get_Kerning) Late(FT_Glyph_To_Bitmap) Late(FT_Glyph_Transform) \
+  Late(FT_Load_Glyph) Late(FT_New_Library) Late(FT_Open_Face) \
+  Late(FT_Outline_Decompose) Late(FT_Outline_Get_BBox) \
+  Late(FT_Select_Charmap) Late(FT_Set_Char_Size) Late(FT_Set_Charmap) \
+  Late(FT_Set_Default_Properties) Late(FT_Vector_Transform)
+#define FreetypeLibrary  "libfreetype.so.6"
+LateLibrary(freetype,FreetypeLibrary,FreetypeFunctions)
+LateNote(freetype,FreetypeLibrary,"Text drawn with a font")
+#define FT_Add_Default_Modules  freetype.FT_Add_Default_Modules
+#define FT_Attach_File  freetype.FT_Attach_File
+#define FT_Done_Face  freetype.FT_Done_Face
+#define FT_Done_Glyph  freetype.FT_Done_Glyph
+#define FT_Done_Library  freetype.FT_Done_Library
+#define FT_Error_String  freetype.FT_Error_String
+#define FT_Get_Char_Index  freetype.FT_Get_Char_Index
+#define FT_Get_First_Char  freetype.FT_Get_First_Char
+#define FT_Get_Glyph  freetype.FT_Get_Glyph
+#define FT_Get_Kerning  freetype.FT_Get_Kerning
+#define FT_Glyph_To_Bitmap  freetype.FT_Glyph_To_Bitmap
+#define FT_Glyph_Transform  freetype.FT_Glyph_Transform
+#define FT_Load_Glyph  freetype.FT_Load_Glyph
+#define FT_New_Library  freetype.FT_New_Library
+#define FT_Open_Face  freetype.FT_Open_Face
+#define FT_Outline_Decompose  freetype.FT_Outline_Decompose
+#define FT_Outline_Get_BBox  freetype.FT_Outline_Get_BBox
+#define FT_Select_Charmap  freetype.FT_Select_Charmap
+#define FT_Set_Char_Size  freetype.FT_Set_Char_Size
+#define FT_Set_Charmap  freetype.FT_Set_Charmap
+#define FT_Set_Default_Properties  freetype.FT_Set_Default_Properties
+#define FT_Vector_Transform  freetype.FT_Vector_Transform
 #endif
 #if defined(MAGICKCORE_RAQM_DELEGATE)
 #include <raqm.h>
@@ -1604,6 +1639,14 @@ static MagickBooleanType RenderFreetype(Image *image,const DrawInfo *draw_info,
   /*
     Initialize Truetype library.
   */
+  if (OpenLateLibrary(freetype) == MagickFalse)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),
+        MissingDelegateWarning,"DelegateLibrarySupportNotBuiltIn",
+        "'%s' (Freetype)",draw_info->font != (char *) NULL ? draw_info->font :
+        "none");
+      return(RenderPostscript(image,draw_info,offset,metrics,exception));
+    }
   memory=FreetypeAcquireMemoryManager();
   if (memory == (FT_Memory) NULL)
     ThrowBinaryException(ResourceLimitError,"UnableToInitializeFreetypeLibrary",

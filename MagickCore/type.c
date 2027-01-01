@@ -48,6 +48,7 @@
 #include "MagickCore/exception-private.h"
 #include "MagickCore/image-private.h"
 #include "MagickCore/linked-list.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/log.h"
 #include "MagickCore/memory_.h"
 #include "MagickCore/memory-private.h"
@@ -66,6 +67,27 @@
 #include "MagickCore/xml-tree.h"
 #if defined(MAGICKCORE_FONTCONFIG_DELEGATE)
 # include "fontconfig/fontconfig.h"
+#define FontconfigFunctions(Late) \
+  Late(FcConfigDestroy) Late(FcConfigGetCurrent) \
+  Late(FcConfigSetRescanInterval) Late(FcFontList) Late(FcFontSetDestroy) \
+  Late(FcInit) Late(FcObjectSetBuild) Late(FcObjectSetDestroy) \
+  Late(FcPatternCreate) Late(FcPatternDestroy) Late(FcPatternGetInteger) \
+  Late(FcPatternGetString)
+#define FontconfigLibrary  "libfontconfig.so.1"
+LateLibrary(fontconfig,FontconfigLibrary,FontconfigFunctions)
+LateNote(fontconfig,FontconfigLibrary,"Fonts found by their names")
+#define FcConfigDestroy  fontconfig.FcConfigDestroy
+#define FcConfigGetCurrent  fontconfig.FcConfigGetCurrent
+#define FcConfigSetRescanInterval  fontconfig.FcConfigSetRescanInterval
+#define FcFontList  fontconfig.FcFontList
+#define FcFontSetDestroy  fontconfig.FcFontSetDestroy
+#define FcInit  fontconfig.FcInit
+#define FcObjectSetBuild  fontconfig.FcObjectSetBuild
+#define FcObjectSetDestroy  fontconfig.FcObjectSetDestroy
+#define FcPatternCreate  fontconfig.FcPatternCreate
+#define FcPatternDestroy  fontconfig.FcPatternDestroy
+#define FcPatternGetInteger  fontconfig.FcPatternGetInteger
+#define FcPatternGetString  fontconfig.FcPatternGetString
 #if (FC_VERSION < 20209)
 #undef FC_WEIGHT_LIGHT
 #define FC_WIDTH                  "width"    /* Int */
@@ -763,6 +785,8 @@ MagickExport MagickBooleanType LoadFontConfigFonts(SplayTreeInfo *type_cache,
     Load system fonts.
   */
   (void) exception;
+  if (OpenLateLibrary(fontconfig) == MagickFalse)
+    return(MagickFalse);
   result=FcInit();
   if (result == 0)
     return(MagickFalse);
