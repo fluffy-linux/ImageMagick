@@ -8,8 +8,6 @@
 prefix=@prefix@
 exec_prefix=@exec_prefix@
 libdir=@libdir@
-pkgconfigdir=@pkgconfigdir@
-export PKG_CONFIG_LIBDIR="${pkgconfigdir}"
 
 usage='Usage: Magick++-config [--cppflags] [--cxxflags] [--exec-prefix] [--ldflags] [--libs] [--prefix] [--version]
 
