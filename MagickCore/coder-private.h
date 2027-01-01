@@ -18,12 +18,15 @@
 #ifndef MAGICKCORE_CODER_PRIVATE_H
 #define MAGICKCORE_CODER_PRIVATE_H
 
+#include "MagickCore/exception.h"
+
 #if defined(__cplusplus) || defined(c_plusplus)
 extern "C" {
 #endif
 
 extern MagickPrivate MagickBooleanType
-  CoderComponentGenesis(void);
+  CoderComponentGenesis(void),
+  IsCoderName(const char *,ExceptionInfo *);
 
 extern MagickPrivate void
   CoderComponentTerminus(void);

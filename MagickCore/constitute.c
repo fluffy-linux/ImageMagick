@@ -1364,6 +1364,17 @@ MagickExport MagickBooleanType WriteImage(const ImageInfo *image_info,
             UnlockSemaphoreInfo(delegate_info->semaphore);
           (void) CopyMagickString(image->filename,filename,MagickPathExtent);
         }
+      else if ((magick_info == (const MagickInfo *) NULL) &&
+               (IsCoderName(write_info->magick,exception) != MagickFalse))
+        {
+          /*
+            The format's module isn't installed: don't write another format.
+          */
+          (void) ThrowMagickException(exception,GetMagickModule(),
+            MissingDelegateError,"NoEncodeDelegateForThisImageFormat","`%s'",
+            write_info->magick);
+          (void) CopyMagickString(image->filename,filename,MagickPathExtent);
+        }
       else
         {
           sans_exception=AcquireExceptionInfo();

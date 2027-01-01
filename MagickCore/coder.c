@@ -84,6 +84,14 @@ static const CoderMapInfo
     #include "coders/coders-list.h"
   };
 
+#undef AddMagickCoder
+#define AddMagickCoder(coder)  #coder,
+static const char
+  *const CoderNames[] =
+  {
+    #include "coders/coders-list.h"
+  };
+
 static SemaphoreInfo
   *coder_semaphore = (SemaphoreInfo *) NULL;
 
@@ -276,6 +284,45 @@ MagickExport const CoderInfo *GetCoderInfo(const char *name,
   return((const CoderInfo *) GetValueFromSplayTree(coder_cache,name));
 }
 
+/*
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%   I s C o d e r N a m e                                                     %
+%                                                                             %
+%                                                                             %
+%                                                                             %
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%
+%  IsCoderName() returns MagickTrue if ImageMagick was built with the specified
+%  format, also where the module that reads and writes it isn't installed.
+%
+%  The format of the IsCoderName method is:
+%
+%      MagickBooleanType IsCoderName(const char *magick,
+%        ExceptionInfo *exception)
+%
+%  A description of each parameter follows:
+%
+%    o magick: the image format.
+%
+%    o exception: return any errors or warnings in this structure.
+%
+*/
+MagickPrivate MagickBooleanType IsCoderName(const char *magick,
+  ExceptionInfo *exception)
+{
+  ssize_t
+    i;
+
+  for (i=0; i < (ssize_t) (sizeof(CoderNames)/sizeof(*CoderNames)); i++)
+    if (LocaleCompare(magick,CoderNames[i]) == 0)
+      return(MagickTrue);
+  return(GetCoderInfo(magick,exception) != (const CoderInfo *) NULL ?
+    MagickTrue : MagickFalse);
+}
+
 /*
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %                                                                             %
