@@ -68,9 +68,17 @@
 #include "MagickCore/utility-private.h"
 #if defined(MAGICKCORE_MODULES_SUPPORT)
 #if defined(MAGICKCORE_LTDL_DELEGATE)
-#include "ltdl.h"
+#include <dlfcn.h>
 #include <glob.h>
-typedef lt_dlhandle ModuleHandle;
+typedef void *ModuleHandle;
+/*
+  libtool's library would find a module by its .la file, which we don't have:
+  the loader alone opens it.
+*/
+#define lt_dlclose  dlclose
+#define lt_dlerror  dlerror
+#define lt_dlopen(path)  dlopen(path,RTLD_NOW)
+#define lt_dlsym  dlsym
 #else
 typedef void *ModuleHandle;
 #endif
@@ -957,11 +965,6 @@ static MagickBooleanType IsModuleTreeInstantiated(void)
           if (status == MagickFalse)
             ThrowFatalException(ResourceLimitFatalError,
               "MemoryAllocationFailed");
-#if defined(MAGICKCORE_LTDL_DELEGATE)
-          if (lt_dlinit() != 0)
-            ThrowFatalException(ModuleFatalError,
-              "UnableToInitializeModuleLoader");
-#endif
           module_list=splay_tree;
         }
       UnlockSemaphoreInfo(module_semaphore);
