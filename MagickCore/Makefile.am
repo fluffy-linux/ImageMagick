@@ -75,8 +75,11 @@ MagickCore_libMagickCore_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_DEPENDENC
 # they needn't be installed.  Each calls its own functions, not those of the same
 # name that open it.
 if WITH_MODULES
-MAGICKCORE_LATE_LIBS = MagickCore/libMagickX11-@MAGICK_MAJOR_VERSION@.@MAGICK_ABI_SUFFIX@.la
+MAGICKCORE_LATE_LIBS = MagickCore/libMagickShell-@MAGICK_MAJOR_VERSION@.@MAGICK_ABI_SUFFIX@.la MagickCore/libMagickX11-@MAGICK_MAJOR_VERSION@.@MAGICK_ABI_SUFFIX@.la
 MAGICKCORE_LATE_LDFLAGS = -module -avoid-version -no-undefined -Wl,-z,defs -Wl,-Bsymbolic
+
+MagickCore_libMagickShell_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURCES = MagickCore/shell.c MagickCore/shell-private.h
+MagickCore_libMagickShell_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_LDFLAGS = $(MAGICKCORE_LATE_LDFLAGS)
 
 # What shows pictures in windows, and takes them from there.
 MagickCore_libMagickX11_@MAGICK_MAJOR_VERSION@_@MAGICK_ABI_SUFFIX@_la_SOURCES = \
@@ -286,6 +289,7 @@ MAGICKCORE_BASE_SRCS = \
   MagickCore/shear.h \
   MagickCore/signature.c \
   MagickCore/signature.h \
+  MagickCore/shell-private.h \
   MagickCore/signature-private.h \
   MagickCore/splay-tree.c \
   MagickCore/splay-tree.h \
@@ -507,6 +511,7 @@ MAGICKCORE_NOINST_HDRS = \
   MagickCore/resource-private.h \
   MagickCore/semaphore-private.h \
   MagickCore/semaphore-private.h \
+  MagickCore/shell-private.h \
   MagickCore/signature-private.h \
   MagickCore/statistic-private.h \
   MagickCore/stream-private.h \

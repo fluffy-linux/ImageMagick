@@ -58,6 +58,7 @@
 #include "MagickCore/exception-private.h"
 #include "MagickCore/fx-private.h"
 #include "MagickCore/image-private.h"
+#include "MagickCore/late-private.h"
 #include "MagickCore/linked-list.h"
 #include "MagickCore/linked-list-private.h"
 #include "MagickCore/list.h"
@@ -70,6 +71,7 @@
 #include "MagickCore/resource_.h"
 #include "MagickCore/semaphore.h"
 #include "MagickCore/signature.h"
+#include "MagickCore/shell-private.h"
 #include "MagickCore/string_.h"
 #include "MagickCore/token.h"
 #include "MagickCore/token-private.h"
@@ -94,6 +96,36 @@
   #define DELEGATE_ESC "&quot;"
 #else
   #define DELEGATE_ESC "&apos;"
+#endif
+
+/*
+  The commands that want a shell.
+*/
+#if defined(MAGICKCORE_MODULES_SUPPORT)
+LateLibrary(shell,MagickLateLibrary("Shell"),ShellFunctions)
+LateNote(shell,MagickLateLibrary("Shell"),"Commands for a shell")
+
+static FILE *OpenShell(const char *command,const char *type)
+{
+  if (OpenLateLibrary(shell) == MagickFalse)
+    return((FILE *) NULL);
+  return(shell.MagickShellOpen(command,type));
+}
+
+static int RunShell(const char *command,ExceptionInfo *exception)
+{
+  if (OpenLateLibrary(shell) == MagickFalse)
+    {
+      (void) ThrowMagickException(exception,GetMagickModule(),
+        MissingDelegateError,"DelegateLibrarySupportNotBuiltIn","`%s' (shell)",
+        command);
+      return(-1);
+    }
+  return(shell.MagickShellRun(command));
+}
+#else
+#define OpenShell(command,type)  popen_utf8(command,type)
+#define RunShell(command,exception)  system(command)
 #endif
 
 /*
@@ -417,9 +449,9 @@ MagickExport int ExternalDelegateCommand(const MagickBooleanType asynchronous,
       FILE
         *file;
 
-      file=popen_utf8(sanitize_command,"r");
+      file=OpenShell(sanitize_command,"r");
       if (file == (FILE *) NULL)
-        status=system(sanitize_command);
+        status=RunShell(sanitize_command,exception);
       else
         {
           size_t
@@ -435,11 +467,11 @@ MagickExport int ExternalDelegateCommand(const MagickBooleanType asynchronous,
 #endif
     {
 #if !defined(MAGICKCORE_HAVE_EXECVP)
-      status=system(sanitize_command);
+      status=RunShell(sanitize_command,exception);
 #else
       if ((asynchronous != MagickFalse) ||
           (strpbrk(sanitize_command,"&;<>|") != (char *) NULL))
-        status=system(sanitize_command);
+        status=RunShell(sanitize_command,exception);
       else
         {
           pid_t
@@ -450,7 +482,7 @@ MagickExport int ExternalDelegateCommand(const MagickBooleanType asynchronous,
           */
           child_pid=(pid_t) fork();
           if (child_pid == (pid_t) -1)
-            status=system(sanitize_command);
+            status=RunShell(sanitize_command,exception);
           else
             if (child_pid == 0)
               {
